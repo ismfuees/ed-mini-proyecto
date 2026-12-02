@@ -23,13 +23,14 @@ public final class App extends JPanel {
     private final DefaultTableModel conteoPaises=modelo("País","Personas");
     private final JTabbedPane entidades=new JTabbedPane();
     private final Map<Estado.Tipo,Estado> estados=new EnumMap<>(Estado.Tipo.class);
-    private List<Estado.Tipo> elegidas=new ArrayList<>(Arrays.asList(Estado.Tipo.ArrayList,Estado.Tipo.LinkedList,Estado.Tipo.HashSet,Estado.Tipo.TreeSet));
+    // CAMBIO: alternativas elegidas por el grupo de trabajo (ArrayList + LinkedList, HashSet y HashMap). Antes: TreeSet en lugar de HashMap.
+    private List<Estado.Tipo> elegidas=new ArrayList<>(Arrays.asList(Estado.Tipo.ArrayList,Estado.Tipo.LinkedList,Estado.Tipo.HashSet,Estado.Tipo.HashMap));
     private final JComboBox<Estado.Tipo> activa=new JComboBox<>();
     private final List<AbstractButton> controles=new ArrayList<>();
     private final JLabel estadoTexto=new JLabel(),totales=new JLabel();
     private final JTextArea salida=new JTextArea(5,70);
     private final DefaultTableModel personas=modelo("ID","Persona","País"),paises=modelo("Código","País"),inscripciones=modelo("Código","Persona","Actividad");
-    private final DefaultTableModel tiempos=modelo("Método","ArrayList","LinkedList","HashSet","TreeSet");
+    private final DefaultTableModel tiempos=modelo("Método","ArrayList","LinkedList","HashSet","HashMap");
     private final Grafico grafico=new Grafico();
     private final Map<Estado.Tipo,String> informes=new EnumMap<>(Estado.Tipo.class);
     private static DefaultTableModel modelo(String... columnas) {
@@ -45,7 +46,7 @@ public final class App extends JPanel {
         JLabel titulo=new JLabel("CONGRESO · PERSONAS, PAÍSES E INSCRIPCIONES");
         titulo.setFont(new Font("SansSerif",Font.BOLD,20));titulo.setForeground(new Color(22,63,104));arriba.add(titulo);
         arriba.add(Box.createVerticalStrut(6));
-        arriba.add(new JLabel("CSV: 6000 personas · 12 países · 6900 inscripciones iniciales. ArrayList funcional."));
+        arriba.add(new JLabel("CSV: 6000 personas · 12 países · 6900 inscripciones iniciales. ArrayList, LinkedList, HashSet y HashMap funcionales."));
         JPanel seleccion=new JPanel(new FlowLayout(FlowLayout.LEFT,6,4));seleccion.setOpaque(false);seleccion.setAlignmentX(LEFT_ALIGNMENT);
         seleccion.add(new JLabel("Colección activa:"));seleccion.add(activa);
         JButton elegir=boton("Elegir las otras 3 estructuras");elegir.addActionListener(ev->elegir());seleccion.add(elegir);arriba.add(seleccion);
@@ -63,42 +64,7 @@ public final class App extends JPanel {
         agregarCampo(formulario,"Código de nueva inscripción",nuevaInscripcion);agregarCampo(formulario,"Actividad",actividad);
         JButton registrar=boton("Registrar inscripción");registrar.setName("libre_registrar");registrar.addActionListener(ev->operarLibre(Flujo.Metodo.REGISTRAR));agregarBoton(formulario,registrar);
         agregarCampo(formulario,"Código de inscripción a cancelar",codigoCancelar);
-        
-
-//JButton cancelar=boton("Cancelar inscripción");cancelar.setName("libre_cancelar");cancelar.addActionListener(ev->operarLibre(Flujo.Metodo.CANCELAR));agregarBoton(formulario,cancelar);
-
-        /*************************************************************/
-        /******** Modificar cancelar inscripción *********************/
-        /*************************************************************/
-
-        JButton cancelar=boton("Cancelar inscripción");
-        cancelar.setName("libre_cancelar");
-        cancelar.addActionListener(ev->{
-        String codigo=codigoCancelar.getText().trim();
-    
-        if(codigo.isEmpty()) 
-        {
-            JOptionPane.showMessageDialog(this,"Ingrese o seleccione el código de inscripción que desea cancelar.","Código requerido",JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-    
-        int opcion=JOptionPane.showConfirmDialog(this,"¿Desea continuar y cancelar la inscripción "+codigo+"?","Confirmar cancelación de inscripción",JOptionPane.YES_NO_OPTION,JOptionPane.WARNING_MESSAGE);
-        
-        if(opcion==JOptionPane.YES_OPTION) 
-        {
-            operarLibre(Flujo.Metodo.CANCELAR);
-        }else 
-        {
-            salidaLibre.setText("Cancelación abortada por el usuario. No se modificó la inscripción "+codigo+".");
-        }
-        });
-        agregarBoton(formulario,cancelar);
-
-        /*****************************************************************/
-        /******** Fin Modificar cancelar inscripción *********************/
-        /*****************************************************************/
-
-        
+        JButton cancelar=boton("Cancelar inscripción");cancelar.setName("libre_cancelar");cancelar.addActionListener(ev->operarLibre(Flujo.Metodo.CANCELAR));agregarBoton(formulario,cancelar);
         JButton contar=boton("Contar personas por país");contar.setName("libre_contar");contar.addActionListener(ev->operarLibre(Flujo.Metodo.CONTAR));agregarBoton(formulario,contar);
         JButton todas=boton("Ver todas las personas");todas.addActionListener(ev->{filtros.remove(estadoLibre().tipo);actualizar();entidades.setSelectedIndex(0);});agregarBoton(formulario,todas);
         JButton restaurar=boton("Restaurar datos de uso libre");restaurar.addActionListener(ev->{Estado e=estadoLibre();e.reiniciar(datos);filtros.remove(e.tipo);conteos.remove(e.tipo);informesLibres.remove(e.tipo);actualizar();});agregarBoton(formulario,restaurar);
@@ -258,7 +224,7 @@ public final class App extends JPanel {
         salidaLibre.setText(informesLibres.getOrDefault(libre.tipo,"Escriban un ID y pulsen Buscar persona. Pueden cambiar su país, registrar y cancelar inscripciones con los campos de la izquierda.\nEl uso libre conserva sus cambios y no altera las pruebas comparables. Seleccionen una fila para copiar sus códigos al formulario."));salidaLibre.setCaretPosition(0);
         salida.setText(informes.getOrDefault(estadoComparacion().tipo,"Sigan el flujo 1 a 5. La misma instancia conserva los cambios de cada paso.\n"
             +"Las tablas de personas e inscripciones muestran hasta 500 filas; las operaciones usan todos los registros.\n"
-            +"ArrayList ya funciona; las otras tres estructuras y los TODO de tiempos deben completarse."));salida.setCaretPosition(0);grafico.repaint();
+            +"ArrayList, LinkedList, HashSet y HashMap están implementadas; TreeSet y TreeMap no fueron elegidas por el grupo de trabajo."));salida.setCaretPosition(0);grafico.repaint();
     }
     private void exportar() {
         JFileChooser d=new JFileChooser();d.setSelectedFile(new File("tiempos_congreso.csv"));if(d.showSaveDialog(this)!=JFileChooser.APPROVE_OPTION)return;
@@ -296,9 +262,16 @@ public final class App extends JPanel {
             for(Estado.Tipo t:Estado.Tipo.values()) { Estado e=new Estado(t,datos);Object identidad=e.personas.instancia();e.reiniciar(datos);
                 if(identidad!=e.personas.instancia() || e.personas.valores().size()!=6000)throw new AssertionError(t);
                 System.out.println(t+": 12 países, 6000 personas y 6900 inscripciones; instancia persistente."); }
-            Estado e=new Estado(Estado.Tipo.ArrayList,datos);for(Flujo.Metodo m:Flujo.Metodo.values())Flujo.probar(e,datos,m);
-            if(e.siguientePaso!=5 || !Mediciones.TIEMPOS.get(e.tipo).isEmpty())throw new AssertionError("Base ArrayList");
-            System.out.println("ArrayList: cinco escenarios funcionales validados; sin tiempos simulados.");return;
+            // CAMBIO: con medición real implementada, cada estructura elegida debe validar los 5 escenarios y registrar
+            // exactamente un tiempo real (>0) por método. Antes solo se comprobaba ArrayList sin tiempos.
+            Estado.Tipo[] verificadas={Estado.Tipo.ArrayList,Estado.Tipo.LinkedList,Estado.Tipo.HashSet,Estado.Tipo.HashMap};
+            for(Estado.Tipo t:verificadas) {
+                Estado e=new Estado(t,datos);for(Flujo.Metodo m:Flujo.Metodo.values())Flujo.probar(e,datos,m);
+                if(e.siguientePaso!=5 || Mediciones.TIEMPOS.get(t).size()!=5)throw new AssertionError("Escenarios "+t);
+                for(long ns:Mediciones.TIEMPOS.get(t).values())if(ns<=0)throw new AssertionError("Tiempo no real "+t);
+                System.out.println(t+": cinco escenarios validados; cinco tiempos reales registrados.");
+            }
+            Mediciones.reiniciar();return;
         }
         SwingUtilities.invokeLater(()->{ try { UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()); }catch(Exception ignored){}
             App panel=new App(datos);JFrame ventana=new JFrame("Congreso · Gestión y comparación de estructuras");
